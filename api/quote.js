@@ -1,3 +1,4 @@
+const { isIP } = require('node:net');
 const allowedHosts = env => new Set([
   'www.kerrvillejunk.com', 'kerrvillejunk.com',
   ...(env.VERCEL_ENV === 'preview' && env.VERCEL_URL ? [env.VERCEL_URL] : [])
@@ -5,11 +6,11 @@ const allowedHosts = env => new Set([
 const isEmail = value => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
 const config = env => Boolean(env.STEADY_QUOTE_ONLINE === '1' &&
   isEmail(env.STEADY_QUOTE_TO || '') && isEmail(env.STEADY_QUOTE_FROM || '') &&
-  env.STEADY_RESEND_API_KEY && env.STEADY_TURNSTILE_SITE_KEY && env.STEADY_TURNSTILE_SECRET_KEY);
+  env.STEADY_RESEND_API_KEY);
 
 function validate(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return null;
-  const limits = { name: 80, phone: 24, email: 160, address: 180, details: 1200, service: 24, timeline: 16, contactMethod: 5, source: 12, fax: 32, token: 2048, requestId: 36 };
+  const limits = { name: 80, phone: 24, email: 160, address: 180, details: 1200, service: 24, timeline: 16, contactMethod: 5, source: 12, fax: 32, requestId: 36 };
   const result = {};
   for (const [key, max] of Object.entries(limits)) {
     const v = body[key] ?? '';
@@ -18,7 +19,7 @@ function validate(body) {
   }
   if (!result.name || /[\r\n]/.test(result.name) || !result.details ||
       !result.address || !['home','contact'].includes(result.source) ||
-      !result.phone || result.fax || !result.token ||
+      !result.phone || result.fax ||
       !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(result.requestId)) return null;
   if (result.email && !isEmail(result.email)) return null;
   if (result.phone && (!/^[\d() +.-]+$/.test(result.phone) || !/^1?\d{10}$/.test(result.phone.replace(/\D/g,'')))) return null;
@@ -32,10 +33,34 @@ function validate(body) {
   return result;
 }
 
-function createHandler(env = process.env, fetcher = fetch) {
+// Lightweight per-instance protection. No IPs are persisted or logged.
+function makeRateLimiter(now = Date.now) {
+  const buckets = new Map();
+  const interval = 10 * 60 * 1000;
+  const cap = 1024;
+  return req => {
+    const value = req.headers['x-vercel-forwarded-for'];
+    const ip = typeof value === 'string' && isIP(value) ? value : 'unknown';
+    const time = now();
+    let bucket = buckets.get(ip);
+    if (!bucket || bucket.until <= time) {
+      if (buckets.size >= cap) {
+        for (const [key, entry] of buckets) if (entry.until <= time) buckets.delete(key);
+        if (buckets.size >= cap) return 60;
+      }
+      bucket = { until: time + interval, count: 0 };
+      buckets.set(ip, bucket);
+    }
+    if (bucket.count >= 5) return Math.ceil((bucket.until - time) / 1000);
+    bucket.count++;
+    return 0;
+  };
+}
+
+function createHandler(env = process.env, fetcher = fetch, rateLimit = makeRateLimiter()) {
   return async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    if (req.method === 'GET') return res.status(200).json(config(env) ? { enabled:true, siteKey:env.STEADY_TURNSTILE_SITE_KEY } : { enabled:false });
+    if (req.method === 'GET') return res.status(200).json({ enabled:config(env) });
     if (req.method !== 'POST') { res.setHeader('Allow','GET, POST'); return res.status(405).json({ error:'Method not allowed.' }); }
     if (!config(env)) return res.status(503).json({ error:'Online quotes are unavailable. Please call or text.' });
     const hosts = allowedHosts(env);
@@ -53,13 +78,12 @@ function createHandler(env = process.env, fetcher = fetch) {
     if (!body || Buffer.byteLength(JSON.stringify(body)) > 8000) return res.status(400).json({ error:'Check the quote details and try again.' });
     const lead = validate(body);
     if (!lead) return res.status(400).json({ error:'Check the quote details and try again.' });
+    const retryAfter = rateLimit(req);
+    if (retryAfter) {
+      res.setHeader('Retry-After', String(retryAfter));
+      return res.status(429).json({error:'Too many quote requests. Try again in a few minutes, or call or text us.'});
+    }
     try {
-      const check = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify',{
-        method:'POST', body:new URLSearchParams({secret:env.STEADY_TURNSTILE_SECRET_KEY,response:lead.token}),
-        signal:AbortSignal.timeout(5000)
-      });
-      const result = check.ok ? await check.json() : null;
-      if (!result?.success || result.hostname !== origin.hostname || result.action !== 'steady_quote') return res.status(403).json({error:'Please retry the spam check, or call or text us.'});
       const text = ['New Steady Flame website quote','',`Name: ${lead.name}`,`Phone: ${lead.phone || 'Not provided'}`,`Email: ${lead.email || 'Not provided'}`,`Service address: ${lead.address}`,`Page: ${lead.source === 'home' ? 'Homepage' : 'Contact'}`,...(lead.service ? [`Service: ${lead.service}`,`Timing: ${lead.timeline}`,`Preferred reply: ${lead.contactMethod}`] : []),'','Items to remove:',lead.details].join('\n');
       const delivery = await fetcher('https://api.resend.com/emails',{
         method:'POST', headers:{Authorization:`Bearer ${env.STEADY_RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':`steady-quote-${lead.requestId}`},
@@ -77,3 +101,4 @@ function createHandler(env = process.env, fetcher = fetch) {
 module.exports = createHandler();
 module.exports.createHandler = createHandler;
 module.exports.validate = validate;
+module.exports.makeRateLimiter = makeRateLimiter;
