@@ -34,7 +34,7 @@
 
   <!-- Services Hub -->
   <url>
-    <loc>https://www.kerrvillejunk.com/services/index.html</loc>
+    <loc>https://www.kerrvillejunk.com/services/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -84,7 +84,7 @@
 
   <!-- Areas Hub -->
   <url>
-    <loc>https://www.kerrvillejunk.com/areas/index.html</loc>
+    <loc>https://www.kerrvillejunk.com/areas/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
