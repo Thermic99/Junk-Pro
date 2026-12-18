@@ -149,6 +149,38 @@ document.addEventListener('DOMContentLoaded', function() {
     lastScroll = currentScroll;
   });
 
+  // Keep Call and Text available after the visitor starts scrolling.
+  const mobileContact = document.querySelector('[data-mobile-contact]');
+  if (mobileContact) {
+    let framePending = false;
+    const syncMobileContact = () => {
+      framePending = false;
+      const editing = document.activeElement?.matches(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"])'
+      );
+      const menuOpen = mobileNav?.classList.contains('active');
+      const scrolled = window.scrollY >= 100;
+      mobileContact.classList.toggle('is-visible', Boolean(scrolled && !editing && !menuOpen));
+    };
+    const queueMobileContact = () => {
+      if (!framePending) {
+        framePending = true;
+        window.requestAnimationFrame(syncMobileContact);
+      }
+    };
+    window.addEventListener('scroll', queueMobileContact, { passive: true });
+    window.addEventListener('resize', queueMobileContact);
+    window.addEventListener('pageshow', queueMobileContact);
+    document.addEventListener('focusin', queueMobileContact);
+    document.addEventListener('focusout', queueMobileContact);
+    document.addEventListener('click', queueMobileContact, { capture: true, passive: true });
+    // Watch the menu's class as keyboard users can toggle it without a click.
+    if (mobileNav) {
+      new MutationObserver(queueMobileContact).observe(mobileNav, { attributes: true, attributeFilter: ['class'] });
+    }
+    syncMobileContact();
+  }
+
   // Form Validation
   const forms = document.querySelectorAll('form');
 
