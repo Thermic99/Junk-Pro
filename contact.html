@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact Steady Flame Hauling | Free Junk Removal Quote</title>
-  <meta name="description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call or send your request on WhatsApp.">
+  <meta name="description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call, text, or request a quote online.">
   <link rel="canonical" href="https://www.kerrvillejunk.com/contact.html">
 
   <!-- Geo Meta Tags -->
@@ -15,7 +15,7 @@
 
   <!-- Open Graph -->
   <meta property="og:title" content="Contact Steady Flame Hauling | Free Junk Removal Quote">
-  <meta property="og:description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call or send your request on WhatsApp.">
+  <meta property="og:description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call, text, or request a quote online.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://www.kerrvillejunk.com/contact.html">
   <meta property="og:image" content="https://www.kerrvillejunk.com/images/steady-flame-logo.jpeg">
@@ -25,7 +25,7 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Contact Steady Flame Hauling | Free Junk Removal Quote">
-  <meta name="twitter:description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call or send your request on WhatsApp.">
+  <meta name="twitter:description" content="Contact Steady Flame Hauling for a free junk removal quote in Kerrville and the Texas Hill Country. Call, text, or request a quote online.">
   <meta name="twitter:image" content="https://www.kerrvillejunk.com/images/steady-flame-logo.jpeg">
 
   <link rel="icon" href="images/steady-flame-logo.jpeg">
@@ -302,7 +302,7 @@
     <div class="container">
       <div class="section-title">
         <h2>Get in Touch - Your Way</h2>
-        <p>Choose the contact method that works best for you</p>
+        <p><strong>Call and text are the best options for quotes.</strong></p>
       </div>
 
       <div class="quote-options">
@@ -346,7 +346,7 @@
       </div>
 
       <div style="max-width: 700px; margin: 0 auto;">
-        <form action="https://wa.me/18302854281" method="GET" data-whatsapp-quote-form data-whatsapp-source="Contact Page" style="background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+        <form action="/api/quote" method="POST" data-steady-quote data-source="contact" style="background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
           <div class="form-group">
             <label for="name">Your Name *</label>
             <input type="text" id="name" name="name" required>
@@ -418,10 +418,13 @@
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Send Quote Request on WhatsApp</button>
+          <input type="text" name="fax" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p data-quote-status role="status" aria-live="polite" aria-atomic="true">Checking online quote availability…</p>
+          <noscript><p>Online quotes need JavaScript. Please call or text (830) 285-4281.</p></noscript>
+          <button type="submit" value="online" disabled class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Send Quote Request</button>
 
           <p style="margin-top: 1rem; font-size: 0.9rem; color: var(--text-light); text-align: center;">
-            This opens WhatsApp with your quote request ready to send to Steady Flame Hauling and Junk Removal.
+            We’ll use your contact details to follow up about your quote.
           </p>
         </form>
 
@@ -622,5 +625,6 @@
   </footer>
 
   <script src="js/main.js"></script>
+  <script src="/js/quote.js" defer></script>
 </body>
 </html>
