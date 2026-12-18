@@ -2880,3 +2880,17 @@ footer {
     font-size: 0.81rem;
   }
 }
+
+/* Steady Flame quote delivery options */
+.steady-quote { background: #fff; color: #18222b; padding: clamp(1rem, 3vw, 2rem); border-radius: .55rem; }
+.steady-quote h3 { margin: 0 0 .4rem; color: #18222b; }
+.steady-quote p { color: #36454f; margin: .55rem 0 .8rem; }
+.steady-quote-pair, .steady-quote-actions { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .75rem; }
+.steady-quote-actions { margin: .65rem 0 0; }
+.steady-quote-actions button { width: 100%; min-height: 44px; white-space: normal; }
+.steady-quote-actions button:disabled { opacity: .58; cursor: not-allowed; }
+.steady-quote .steady-quote-hint { font-size: .9rem; }
+.steady-quote-trap { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.steady-quote [data-quote-status]:empty { display: none; }
+.steady-quote [data-quote-status]:not(:empty) { border-left: 3px solid #d26821; padding: .5rem .65rem; background: #f6f5f3; }
+@media (max-width: 540px) { .steady-quote-pair, .steady-quote-actions { grid-template-columns: 1fr; } }
